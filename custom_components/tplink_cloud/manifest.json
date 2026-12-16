@@ -15,5 +15,5 @@
   "requirements": [
     "git+https://github.com/eemitev/PyKasaCloud@v2026.12.0.post1#pykasacloud==2026.12.0.post1"
   ],
-  "version": "2026.12.1"
+  "version": "2026.12.2"
 }

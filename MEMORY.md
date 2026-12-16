@@ -19,5 +19,11 @@ Library fork: eemitev/PyKasaCloud (see its MEMORY.md for the fake-cloud test).
 - Fixed upstream bugs: `config_flow.py` passed the config entry instead of its `entry_id`
   to `async_is_active_cloud_device`, and `coordinator.py` passed the config entry instead of
   `DOMAIN` to `async_entry_for_domain_unique_id`; both lookups could never match.
-- Not yet tested against the real TP-Link cloud.
+- 2026-12-15, first real login (2026.12.1): login worked and 5 devices were confirmed, but
+  the cloud answered one device with "Device is offline during processing" (code -20573,
+  which pykasacloud names MISSING_REQUEST_DATA). Upstream let that one exception fail the
+  whole entry, so no device loaded. 2026.12.2 skips unreachable devices with a warning,
+  retries them on each device list poll (default 30 min) and reloads the entry when one
+  answers. `tests/test_coordinator.py` covers this; run it in the HA container with the repo
+  on PYTHONPATH.
 - Upstream pull requests: not opened.
