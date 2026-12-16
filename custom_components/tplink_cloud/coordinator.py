@@ -163,7 +163,7 @@ class KasaCloudCoordinator(DataUpdateCoordinator[list[TPLinkData]]):
         # check if the device hasn't been ignored, disabled, or otherwise configured
         mac = dr.format_mac(device[KASA_MAC])
         if config_entry := self.hass.config_entries.async_entry_for_domain_unique_id(
-            self.config_entry, mac
+            DOMAIN, mac
         ):
             if config_entry.source == SOURCE_IGNORE:
                 return

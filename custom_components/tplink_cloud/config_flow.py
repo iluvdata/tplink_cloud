@@ -202,7 +202,7 @@ class TpLinkCloudConfigFlow(ConfigFlow, domain=DOMAIN):
         self._kasacloud_entry = discovery_info[CONFIG_ENTRY]
 
         if async_is_active_cloud_device(
-            self.hass, self._kasacloud_entry, self._discovered_device
+            self.hass, self._kasacloud_entry.entry_id, self._discovered_device
         ) or async_is_active_tplink_device(self.hass, self._discovered_device):
             return self.async_abort(reason="already_configured")
         for entry in self.hass.config_entries.async_entries(DOMAIN):
