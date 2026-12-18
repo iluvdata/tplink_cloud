@@ -1,5 +1,4 @@
 {
   "name": "TPLink Cloud",
-  "country": "US",
-  "homeassistant": "2025.7.2"
+  "homeassistant": "2025.12.0"
 }
