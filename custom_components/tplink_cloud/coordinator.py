@@ -34,6 +34,8 @@ from .const import (
     DEVICE_LIST_INTERVAL,
     DOMAIN,
     KASA_MAC,
+    KASA_MODEL,
+    KASA_NAME,
 )
 from .exceptions import CloudConnectionError
 
@@ -85,6 +87,15 @@ def async_is_active_cloud_device(
     )
 
 
+def _auth_failed(ex: AuthenticationError) -> ConfigEntryAuthFailed:
+    """Turn a cloud login failure into Home Assistant's reauthentication request."""
+    return ConfigEntryAuthFailed(
+        translation_domain=DOMAIN,
+        translation_key="auth_error",
+        translation_placeholders={"exc": str(ex)},
+    )
+
+
 class KasaCloudCoordinator(DataUpdateCoordinator[list[TPLinkData]]):
     """KasaCloud Coordinator for refreshing device list."""
 
@@ -106,6 +117,9 @@ class KasaCloudCoordinator(DataUpdateCoordinator[list[TPLinkData]]):
             update_interval=timedelta(**self._poll_interval),
         )
         self.data = []
+        # Confirmed devices the cloud could not reach at setup, by deviceId. They are
+        # retried on each device list poll and added by reloading the entry.
+        self._unreachable: dict[str, DeviceDict] = {}
 
     def new_interval(self, value: timedelta) -> None:
         """Set interval between updates."""
@@ -128,7 +142,15 @@ class KasaCloudCoordinator(DataUpdateCoordinator[list[TPLinkData]]):
             if async_is_active_cloud_device(
                 self.hass, self.config_entry.entry_id, device
             ):
-                kasadevice: Device = await self.cloud.get_device(device)
+                kasadevice: Device | None = await self._async_get_kasa_device(device)
+                if kasadevice is None:
+                    self._unreachable[device["deviceId"]] = device
+                    _LOGGER.warning(
+                        "%s (%s) is offline in the TP-Link cloud; it will be added once it is back online",
+                        device.get("alias", device[KASA_NAME]),
+                        device[KASA_MODEL],
+                    )
+                    continue
                 coordinator: TPLinkDataUpdateCoordinator = TPLinkDataUpdateCoordinator(
                     hass=self.hass,
                     device=kasadevice,
@@ -145,15 +167,24 @@ class KasaCloudCoordinator(DataUpdateCoordinator[list[TPLinkData]]):
                 continue
             self._trigger_discover_flow(device)
 
+    async def _async_get_kasa_device(self, device: DeviceDict) -> Device | None:
+        """Fetch one device through the cloud; None if the cloud cannot reach it.
+
+        One offline device must not stop the others from being set up.
+        """
+        try:
+            return await self.cloud.get_device(device)
+        except AuthenticationError as ex:
+            raise _auth_failed(ex) from ex
+        except KasaException as ex:
+            _LOGGER.debug("Cloud could not reach %s: %s", device["deviceId"], ex)
+            return None
+
     async def _async_get_device_list(self) -> list[DeviceDict]:
         try:
             return await self.cloud.get_device_list()
         except AuthenticationError as ex:
-            raise ConfigEntryAuthFailed(
-                translation_domain=DOMAIN,
-                translation_key="auth_error",
-                translation_placeholders={"exc": str(ex)},
-            ) from ex
+            raise _auth_failed(ex) from ex
         except KasaException as ex:
             raise CloudConnectionError(
                 translation_domain=DOMAIN, translation_key="connection_error"
@@ -163,7 +194,7 @@ class KasaCloudCoordinator(DataUpdateCoordinator[list[TPLinkData]]):
         # check if the device hasn't been ignored, disabled, or otherwise configured
         mac = dr.format_mac(device[KASA_MAC])
         if config_entry := self.hass.config_entries.async_entry_for_domain_unique_id(
-            self.config_entry, mac
+            DOMAIN, mac
         ):
             if config_entry.source == SOURCE_IGNORE:
                 return
@@ -192,6 +223,19 @@ class KasaCloudCoordinator(DataUpdateCoordinator[list[TPLinkData]]):
                     self.hass, self.config_entry.entry_id, device
                 ):
                     self._trigger_discover_flow(device)
+
+        # Retry devices that were offline at setup; reload the entry to add any that answer.
+        for device in data:
+            if device["deviceId"] in self._unreachable:
+                if await self._async_get_kasa_device(device) is not None:
+                    _LOGGER.info(
+                        "%s is back online; reloading to add it",
+                        device.get("alias", device[KASA_NAME]),
+                    )
+                    self.hass.config_entries.async_schedule_reload(
+                        self.config_entry.entry_id
+                    )
+                    break
 
         return self.data
 

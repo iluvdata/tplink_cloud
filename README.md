@@ -1,5 +1,15 @@
 # TPLink Cloud Integration
 
+> **Fork note.** This fork of [iluvdata/tplink_cloud](https://github.com/iluvdata/tplink_cloud)
+> works with Home Assistant 2026.12, which ships python-kasa 0.13.0. Upstream depends on
+> pykasacloud, which pins `python-kasa==0.10.2`; installing that makes Home Assistant downgrade
+> the library its core TP-Link integration uses. This fork requires
+> [eemitev/PyKasaCloud](https://github.com/eemitev/PyKasaCloud) (pin relaxed to `>=0.10.2`,
+> tested on 0.10.2 and 0.13.0) and fixes two lookups that passed a config entry where an ID or
+> domain was expected. Add `https://github.com/eemitev/tplink_cloud` as a custom repository
+> (category Integration) to install it.
+
+
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg?style=flat-square&logo=homeassistantcommunitystore)](https://hacs.xyz/)
 ![GitHub Release](https://img.shields.io/github/v/release/iluvdata/tplink_cloud)
