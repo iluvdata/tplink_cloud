@@ -1,16 +1,5 @@
 # TPLink Cloud Integration
 
-> **Fork note.** This fork of [iluvdata/tplink_cloud](https://github.com/iluvdata/tplink_cloud)
-> works with Home Assistant 2026.12, which ships python-kasa 0.13.0. Upstream depends on
-> pykasacloud, which pins `python-kasa==0.10.2`; installing that makes Home Assistant downgrade
-> the library its core TP-Link integration uses. This fork requires
-> [eemitev/PyKasaCloud](https://github.com/eemitev/PyKasaCloud) (pin relaxed to `>=0.10.2`,
-> tested on 0.10.2 and 0.13.0) and fixes two lookups that passed a config entry where an ID or
-> domain was expected. Add `https://github.com/eemitev/tplink_cloud` as a custom repository
-> (category Integration) to install it.
-
-
-
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg?style=flat-square&logo=homeassistantcommunitystore)](https://hacs.xyz/)
 ![GitHub Release](https://img.shields.io/github/v/release/iluvdata/tplink_cloud)
 ![Dynamic JSON Badge](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Filuvdata%2Ftplink_cloud%2Frefs%2Fheads%2Fmain%2Fcustom_components%2Ftplink_cloud%2Fmanifest.json&query=%24.version&prefix=v&label=dev-version&labelColor=orange)
@@ -31,13 +20,11 @@ This integration is antithetical to the ethos of HomeAssistant which advocates d
 
 What about devices that you want to add to your HomeAssistant instance that are network where you cannot setup a VPN.  In my case devices attached to my condo utility room network? You have two solutions:
 1. Connect the device via another hub like Amazon Alexa then connect your HomeAssitant to that cloud hub... Ouch.
-2. Utilizing TP-Link's cloud to control the device. (Much simipiler).
+2. Utilizing TP-Link's cloud to control the device.
 
-## Installation with HACS
+## Installation with Marketplace
 
-The recommended way to install this is via HACS:
-
-
+The recommended way to install this is via Marketplace
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?category=custom_respository&owner=iluvdata&repository=tplink_cloud)
 
@@ -61,9 +48,12 @@ Add the intergration to Home Assistant:
 
 [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=tplink_cloud)
 
-Enter you username and password you used to setup your device and connect to the TP-Link Cloud.  Unlike most intergrations- this integration will not store your password as the TP-Link Cloud uses access tokens.
+Enter you username and password you used to setup your device and connect to the TP-Link Cloud.  This integration will not store your password as the TP-Link Cloud uses access tokens.  
 
-Once connected the intergration will add ALL active cloud devices to your home assistance instance.  You should disable any device you don't want to use.  NOTE:  In the future, I may implement the ability to select which devices to add to HomeAssistant.
+> [!WARNING]
+> This integration does not yet work if two-factor/MFA authentication is enabled in your Kasa/Tapo account.
+
+Once connected the integration will add devices via discovery.  Simply ignore devices you don't want to configure. It should not duplicate any devices added via the `tplink` integration.
 
 ### Options
 
@@ -83,13 +73,12 @@ I don't have a ton of the devices but it would seem that any device that utilize
   * KL115
 * Switches
   * HS200
+* Dimmers
+  * HS220
 * Bulbs
   * KS125
   * KS135
 
 If you're interested in testing other devices I suggest using the underlying library [pykasacloud](https://github.com/iluvdata/PyKasaCloud) to first connect to the device and enabling debug logging.  If you need assistance submit an Issue on github.
 
-## Future Directions
-
-If there is enough interest I will approach the contributors of the python-kasa library and the core HomeAssistant integration about add cloud functionality to these integrations.
 
